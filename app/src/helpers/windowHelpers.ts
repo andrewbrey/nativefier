@@ -1,7 +1,9 @@
+import * as fs from 'fs';
 import path from 'path';
 
 import {
   dialog,
+  ipcMain,
   BrowserWindow,
   BrowserWindowConstructorOptions,
   Event,
@@ -36,8 +38,8 @@ export function showNavigationBlockedMessage(
           title: 'Navigation blocked',
         })
         .then((result) => resolve(result))
-        .catch((err) => {
-          reject(err);
+        .catch((err: unknown) => {
+          reject(err instanceof Error ? err : new Error(String(err)));
         });
     });
   });
@@ -153,27 +155,17 @@ export function getDefaultWindowOptions(
     autoHideMenuBar: options.autoHideMenuBar,
     fullscreenable: true,
     tabbingIdentifier: nativeTabsSupported()
-      ? options.tabbingIdentifier ?? randomUUID()
+      ? (options.tabbingIdentifier ?? randomUUID())
       : undefined,
     title: options.name,
     webPreferences: {
       javascript: true,
-      nodeIntegration: false, // `true` is *insecure*, and cause trouble with messenger.com
+      nodeIntegration: false,
       preload: path.join(__dirname, 'preload.js'),
-      plugins: true,
-      sandbox: false, // https://www.electronjs.org/blog/electron-20-0#default-changed-renderers-without-nodeintegration-true-are-sandboxed-by-default
+      sandbox: true,
       webSecurity: !options.insecure,
       zoomFactor: options.zoom,
-      // `contextIsolation` was switched to true in Electron 12, which:
-      // 1. Breaks access to global variables in `--inject`-ed scripts:
-      //    https://github.com/nativefier/nativefier/issues/1269
-      // 2. Might break notifications under Windows, although this was refuted:
-      //    https://github.com/nativefier/nativefier/issues/1292
-      // So, it was flipped to false in https://github.com/nativefier/nativefier/pull/1308
-      //
-      // If attempting to set it back to `true` (for security),
-      // do test exhaustively these two areas, and more.
-      contextIsolation: false,
+      contextIsolation: true,
       ...webPreferences,
     },
     ...browserwindowOptions,
@@ -191,14 +183,14 @@ export function getDefaultWindowOptions(
 export function goBack(): void {
   log.debug('onGoBack');
   withFocusedWindow((focusedWindow) => {
-    focusedWindow.webContents.goBack();
+    focusedWindow.webContents.navigationHistory.goBack();
   });
 }
 
 export function goForward(): void {
   log.debug('onGoForward');
   withFocusedWindow((focusedWindow) => {
-    focusedWindow.webContents.goForward();
+    focusedWindow.webContents.navigationHistory.goForward();
   });
 }
 
@@ -244,7 +236,7 @@ export function injectCSS(browserWindow: BrowserWindow): void {
 
     // We must inject css early enough; so onResponseStarted is a good place.
     browserWindow.webContents.session.webRequest.onResponseStarted(
-      { urls: [] }, // Pass an empty filter list; null will not match _any_ urls
+      { urls: [] },
       (details: OnResponseStartedListenerDetails): void => {
         log.debug('onResponseStarted', {
           resourceType: details.resourceType,
@@ -303,10 +295,56 @@ function injectCSSIntoResponse(
   return details.webContents.insertCSS(cssToInject);
 }
 
+const INJECT_DIR = path.join(__dirname, '..', 'inject');
+
+/**
+ * Inject JS files from the inject/ directory into the page context.
+ * With contextIsolation enabled, we use executeJavaScript to run scripts
+ * in the page's own context (giving them DOM/window access).
+ */
+function injectJSFiles(window: BrowserWindow): void {
+  if (!fs.existsSync(INJECT_DIR)) {
+    return;
+  }
+  try {
+    const jsFiles = fs
+      .readdirSync(INJECT_DIR, { withFileTypes: true })
+      .filter(
+        (injectFile) => injectFile.isFile() && injectFile.name.endsWith('.js'),
+      )
+      .map((jsFileStat) => path.join(INJECT_DIR, jsFileStat.name));
+    for (const jsFile of jsFiles) {
+      log.debug('Injecting JS file', jsFile);
+      const script = fs.readFileSync(jsFile, 'utf-8');
+      window.webContents
+        .executeJavaScript(script)
+        .catch((err: unknown) =>
+          log.error('Error injecting JS file', jsFile, err),
+        );
+    }
+  } catch (err: unknown) {
+    log.error('Error encountered injecting JS files', err);
+  }
+}
+
 export function sendParamsOnDidFinishLoad(
   options: WindowOptions,
   window: BrowserWindow,
 ): void {
+  // Listen for the notification patch script from preload and inject into page context
+  ipcMain.on(
+    'inject-notification-patch',
+    (_event: Electron.IpcMainEvent, script: string) => {
+      window.webContents.on('did-finish-load', () => {
+        window.webContents
+          .executeJavaScript(script)
+          .catch((err: unknown) =>
+            log.error('Error injecting notification patch', err),
+          );
+      });
+    },
+  );
+
   window.webContents.on('did-finish-load', () => {
     log.debug(
       'sendParamsOnDidFinishLoad.window.webContents.did-finish-load',
@@ -320,6 +358,9 @@ export function sendParamsOnDidFinishLoad(
       .catch((err) => log.error('webContents.setVisualZoomLevelLimits', err));
 
     window.webContents.send('params', JSON.stringify(options));
+
+    // Inject user JS files from the inject/ directory into the page context
+    injectJSFiles(window);
   });
 }
 

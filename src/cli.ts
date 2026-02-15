@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import 'source-map-support/register';
 
-import electronPackager = require('electron-packager');
+import type { Win32MetadataOptions } from '@electron/packager';
 import * as log from 'loglevel';
 import yargs from 'yargs';
+import type { Arguments, Argv, CamelCaseKey } from 'yargs';
 
 import { DEFAULT_ELECTRON_VERSION } from './constants';
 import {
@@ -25,14 +26,13 @@ import { parseJson } from './utils/parseUtils';
 // to have a *non*-promise type. Maybe that's wrong. If it is, this type should
 // be dropped, and extra async-ness should be added where needed.
 type YargsArgvSync<T> = {
-  [key in keyof yargs.Arguments<T> as
-    | key
-    | yargs.CamelCaseKey<key>]: yargs.Arguments<T>[key];
+  [key in keyof Arguments<T> as key | CamelCaseKey<key>]: Arguments<T>[key];
 };
 
-export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
+export function initArgs(argv: string[]): Argv<RawOptions> {
   const sanitizedArgs = sanitizeArgs(argv);
-  const args = yargs(sanitizedArgs)
+  const yargsInstance = yargs(sanitizedArgs);
+  const args = yargsInstance
     .scriptName('nativefier')
     .usage(
       '$0 <targetUrl> [outputDirectory] [other options]\nor\n$0 --upgrade <pathToExistingApp> [other options]',
@@ -406,13 +406,19 @@ export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
       description: 'force activation of WebGL 2.0',
       type: 'boolean',
     })
-    .option('ignore-gpu-blacklist', {
+    .option('ignore-gpu-blocklist', {
       default: false,
       description: 'force WebGL apps to work on unsupported GPUs',
       type: 'boolean',
     })
+    .option('ignore-gpu-blacklist', {
+      default: false,
+      description: 'deprecated alias for --ignore-gpu-blocklist',
+      hidden: true,
+      type: 'boolean',
+    })
     .group(
-      ['disable-gpu', 'enable-es3-apis', 'ignore-gpu-blacklist'],
+      ['disable-gpu', 'enable-es3-apis', 'ignore-gpu-blocklist'],
       decorateYargOptionGroup('Graphics Options'),
     )
     // (In)Security Options
@@ -432,29 +438,27 @@ export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
       description: 'enable loading of insecure content',
       type: 'boolean',
     })
+    .option('no-context-isolation', {
+      default: false,
+      description:
+        'disable context isolation (insecure; only use if --inject scripts need Node.js APIs)',
+      type: 'boolean',
+    })
+    .option('context-isolation', {
+      // Needed for yargs to support the no- prefix properly
+      default: true,
+      hidden: true,
+      type: 'boolean',
+    })
     .group(
       [
         'disable-old-build-warning-yesiknowitisinsecure',
         'ignore-certificate',
         'insecure',
+        'no-context-isolation',
       ],
       decorateYargOptionGroup('(In)Security Options'),
     )
-    // Flash Options (DEPRECATED)
-    .option('flash', {
-      default: false,
-      deprecated: true,
-      description: 'enable Adobe Flash',
-      hidden: true,
-      type: 'boolean',
-    })
-    .option('flash-path', {
-      deprecated: true,
-      description: 'path to Chrome flash plugin; find it in `chrome://plugins`',
-      hidden: true,
-      normalize: true,
-      type: 'string',
-    })
     // Platform Specific Options
     .option('app-copyright', {
       description:
@@ -501,8 +505,7 @@ export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
       type: 'string',
     })
     .option('win32metadata', {
-      coerce: (value: string) =>
-        parseJson<electronPackager.Win32MetadataOptions>(value),
+      coerce: (value: string) => parseJson<Win32MetadataOptions>(value),
       description:
         '(windows only) a JSON string of key/value pairs (ProductName, InternalName, FileDescription) to embed as executable metadata',
     })
@@ -542,20 +545,20 @@ export function initArgs(argv: string[]): yargs.Argv<RawOptions> {
     .version()
     .help()
     .group(['version', 'help'], 'Other Options')
-    .wrap(yargs.terminalWidth());
+    .wrap(yargsInstance.terminalWidth());
 
   // We must access argv in order to get yargs to actually process args
   // Do this now to go ahead and get any errors out of the way
-  args.argv as YargsArgvSync<RawOptions>;
+  void (args.argv as YargsArgvSync<RawOptions>);
 
-  return args as yargs.Argv<RawOptions>;
+  return args as Argv<RawOptions>;
 }
 
 function decorateYargOptionGroup(value: string): string {
   return `====== ${value} ======`;
 }
 
-export function parseArgs(args: yargs.Argv<RawOptions>): RawOptions {
+export function parseArgs(args: Argv<RawOptions>): RawOptions {
   const parsed = { ...(args.argv as YargsArgvSync<RawOptions>) };
   // In yargs, the _ property of the parsed args is an array of the positional args
   // https://github.com/yargs/yargs/blob/master/docs/examples.md#and-non-hyphenated-options-too-just-use-argv_
@@ -604,7 +607,7 @@ export function parseArgs(args: yargs.Argv<RawOptions>): RawOptions {
     'file-download-options',
   ]) {
     if (parsed[arg] && typeof parsed[arg] === 'string') {
-      parsed[arg] = parseJson(parsed[arg] as string);
+      parsed[arg] = parseJson(parsed[arg]);
       // sets fileDownloadOptions and browserWindowOptions
       // as parsed object as they were still strings in `nativefier.json`
       // because only their snake-cased variants were being parsed above
@@ -652,7 +655,7 @@ function sanitizeArgs(argv: string[]): string[] {
 }
 
 if (require.main === module) {
-  let args: yargs.Argv<RawOptions> | undefined = undefined;
+  let args: Argv<RawOptions> | undefined = undefined;
   let parsedArgs: RawOptions;
   try {
     args = initArgs(process.argv.slice(2));
@@ -674,11 +677,11 @@ if (require.main === module) {
   if (options.verbose) {
     log.setLevel('trace');
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
-      require('debug').enable('electron-packager');
-    } catch (err: unknown) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
+      require('debug').enable('@electron/packager');
+    } catch {
       log.debug(
-        'Failed to enable electron-packager debug output. This should not happen,',
+        'Failed to enable @electron/packager debug output. This should not happen,',
         'and suggests their internals changed. Please report an issue.',
       );
     }

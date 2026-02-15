@@ -102,12 +102,32 @@ class MockSession extends EventEmitter {
   }
 }
 
+class MockNavigationHistory {
+  goBack(): void {
+    return;
+  }
+
+  goForward(): void {
+    return;
+  }
+
+  canGoBack(): boolean {
+    throw new Error('Not implemented');
+  }
+
+  canGoForward(): boolean {
+    throw new Error('Not implemented');
+  }
+}
+
 class MockWebContents extends EventEmitter {
   session: MockSession;
+  navigationHistory: MockNavigationHistory;
 
   constructor() {
     super();
     this.session = new MockSession();
+    this.navigationHistory = new MockNavigationHistory();
   }
 
   getURL(): string {

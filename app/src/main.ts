@@ -11,7 +11,7 @@ import electron, {
   BrowserWindow,
   Event,
 } from 'electron';
-import electronDownload from 'electron-dl';
+import electronDl from 'electron-dl';
 
 import { createLoginWindow } from './components/loginWindow';
 import {
@@ -26,7 +26,6 @@ import {
   isWindows,
   removeUserAgentSpecifics,
 } from './helpers/helpers';
-import { inferFlashPath } from './helpers/inferFlash';
 import * as log from './helpers/loggingHelper';
 import {
   IS_PLAYWRIGHT,
@@ -115,7 +114,7 @@ const OLD_BUILD_WARNING_THRESHOLD_MS =
   OLD_BUILD_WARNING_THRESHOLD_DAYS * 24 * 60 * 60 * 1000;
 
 const fileDownloadOptions = { ...appArgs.fileDownloadOptions };
-electronDownload(fileDownloadOptions);
+electronDl(fileDownloadOptions);
 
 if (appArgs.processEnvs) {
   let processEnvs: Record<string, string> =
@@ -137,13 +136,6 @@ if (appArgs.processEnvs) {
     });
 }
 
-if (typeof appArgs.flashPluginDir === 'string') {
-  app.commandLine.appendSwitch('ppapi-flash-path', appArgs.flashPluginDir);
-} else if (appArgs.flashPluginDir) {
-  const flashPath = inferFlashPath();
-  app.commandLine.appendSwitch('ppapi-flash-path', flashPath);
-}
-
 if (appArgs.ignoreCertificate) {
   app.commandLine.appendSwitch('ignore-certificate-errors');
 }
@@ -152,8 +144,8 @@ if (appArgs.disableGpu) {
   app.disableHardwareAcceleration();
 }
 
-if (appArgs.ignoreGpuBlacklist) {
-  app.commandLine.appendSwitch('ignore-gpu-blacklist');
+if (appArgs.ignoreGpuBlocklist) {
+  app.commandLine.appendSwitch('ignore-gpu-blocklist');
 }
 
 if (appArgs.enableEs3Apis) {
@@ -201,9 +193,9 @@ let currentBadgeCount = 0;
 const setDockBadge = isOSX()
   ? (count?: number | string, bounce = false): void => {
       if (count !== undefined) {
-        app.dock.setBadge(count.toString());
+        app.dock?.setBadge(count.toString());
         if (bounce && typeof count === 'number' && count > currentBadgeCount)
-          app.dock.bounce();
+          app.dock?.bounce();
         currentBadgeCount = typeof count === 'number' ? count : 0;
       }
     }

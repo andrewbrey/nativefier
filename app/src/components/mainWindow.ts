@@ -1,13 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
-import {
-  desktopCapturer,
-  ipcMain,
-  BrowserWindow,
-  Event,
-  HandlerDetails,
-} from 'electron';
+import { ipcMain, BrowserWindow, Event, HandlerDetails } from 'electron';
 import windowStateKeeper from 'electron-window-state';
 
 import { initContextMenu } from './contextMenu';
@@ -189,6 +183,7 @@ function setupCloseEvent(options: OutputOptions, window: BrowserWindow): void {
         window.moveTabToNewWindow();
       }
       window.setFullScreen(false);
+      // @ts-expect-error Electron type overloads don't enumerate all valid BrowserWindow events
       window.once('leave-full-screen', (event: Event) =>
         hideWindow(
           window,
@@ -236,11 +231,6 @@ function setupSessionPermissionHandler(window: BrowserWindow): void {
       callback(true);
     },
   );
-  ipcMain.handle('desktop-capturer-get-sources', () => {
-    return desktopCapturer.getSources({
-      types: ['screen', 'window'],
-    });
-  });
 }
 
 function setupNotificationBadge(

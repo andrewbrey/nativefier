@@ -65,7 +65,7 @@
   - [Graphics Options](#graphics-options)
     - [[disable-gpu]](#disable-gpu)
     - [[enable-es3-apis]](#enable-es3-apis)
-    - [[ignore-gpu-blacklist]](#ignore-gpu-blacklist)
+    - [[ignore-gpu-blocklist]](#ignore-gpu-blocklist)
   - [(In)Security Options](#insecurity-options)
     - [[disable-old-build-warning-yesiknowitisinsecure]](#disable-old-build-warning-yesiknowitisinsecure)
     - [[ignore-certificate]](#ignore-certificate)
@@ -83,8 +83,6 @@
     - [[crash-reporter]](#crash-reporter)
     - [[verbose]](#verbose)
     - [[quiet]](#quiet)
-  - [Flash Options (Deprecated)](#flash-options-deprecated)
-    - [[flash] and [flash-path] (DEPRECATED)](#flash-and-flash-path-deprecated)
 - [Programmatic API](#programmatic-api)
 - [Accessing The Electron Session](#accessing-the-electron-session)
   - [Important Note On funcArgs](#important-note-on-funcargs)
@@ -855,13 +853,13 @@ _[New in 7.6.2]_ Disable hardware acceleration for the packaged application.
 
 _[New in 7.4.1]_ Passes the enable-es3-apis flag to the Chrome engine, to force the activation of WebGl 2.0.
 
-#### [ignore-gpu-blacklist]
+#### [ignore-gpu-blocklist]
 
 ```
---ignore-gpu-blacklist
+--ignore-gpu-blocklist
 ```
 
-_[New in 7.4.1]_ Passes the ignore-gpu-blacklist flag to the Chrome engine, to allow for WebGl apps to work on non supported graphics cards.
+_[New in 7.4.1, renamed from `--ignore-gpu-blacklist` in 53.0.0]_ Passes the ignore-gpu-blocklist flag to the Chrome engine, to allow for WebGl apps to work on non supported graphics cards.
 
 ### (In)Security Options
 
@@ -888,6 +886,14 @@ Forces the packaged app to ignore certificate errors.
 ```
 
 Forces the packaged app to ignore web security errors, such as [Mixed Content](https://developer.mozilla.org/en-US/docs/Security/Mixed_content) errors when receiving HTTP content on a HTTPS site.
+
+#### [no-context-isolation]
+
+```
+--no-context-isolation
+```
+
+_[New in 53.0.0]_ Disables Electron's context isolation security feature. By default, context isolation is enabled, which means `--inject` scripts run in the page's DOM context but do NOT have access to Node.js APIs. If your inject scripts require Node.js APIs (like `require`, `fs`, `path`), use this flag to restore the legacy behavior. **Warning**: this significantly weakens the security of the app.
 
 ### Platform Specific Options
 
@@ -993,48 +999,6 @@ Example:
 nativefier <your-geolocation-enabled-website> --win32metadata '{"ProductName": "Your Product Name", "InternalName", "Your Internal Name", "FileDescription": "Your File Description"}'
 ```
 
-### Flash Options (DEPRECATED)
-
-#### [flash] and [flash-path] (DEPRECATED)
-
-_DEPRECATED as of 2021-03-10, will be removed at some point_: There's nothing Nativefier can do to stop this treadmill, so here it goes.
-Flash is triply dead upstream: at Adobe, in Chrome, and now in Electron.
-Nativefier 43.0.0 was just released, and defaults to Electron 12, which
-[removes support for Flash](https://www.electronjs.org/blog/electron-12-0#breaking-changes):
-
-> Removed Flash support: Chromium has removed support for Flash, which was also
-> removed in Electron 12. See [Chromium's Flash Roadmap](https://www.chromium.org/flash-roadmap).
-
-Your best bet now is on [Ruffle, "a Flash Player emulator built in Rust"](https://ruffle.rs/).
-It's usable to play `.swf`s, and that's [what Archive.org does](https://blog.archive.org/2020/11/19/flash-animations-live-forever-at-the-internet-archive/).
-It's an emulator, so it's not the real perfect deal, but it already works well
-for many swfs, and will get better with time.
-
-You _might_ still be able to use Nativefier's existing Flash flags while they work,
-by adding a `--electron-version 11.3.0` to your flags, but it's only downhill
-from here and our Flash flags will be removed at some point in the future,
-when maintaining compatibility with old Electrons becomes impossible.
-
-```
---flash
-```
-
-If `--flash` is specified, Nativefier will automatically try to determine the
-location of your Google Chrome flash binary. Take note that the version of Chrome
-on your computer should be the same as the version used by the version of Electron
-for the Nativefied package.
-
-Note that if this flag is specified, the `--insecure` flag will be added automatically,
-to prevent Mixed Content errors on sites such as [Twitch.tv](https://www.twitch.tv/).
-
-```
---flash-path <value>
-```
-
-You can also specify the path to the Chrome flash plugin directly with this flag.
-The path can be found at [chrome://plugins](chrome://plugins), under
-`Adobe Flash Player` > `Location`. This flag automatically enables the `--flash` flag.
-
 ## Programmatic API
 
 In addition to CLI flags, Nativefier offers a programmatic Node.js API.
@@ -1068,7 +1032,7 @@ var options = {
   fastQuit: false,
   userAgent: 'Mozilla ...', // will infer a default for your current system
   ignoreCertificate: false,
-  ignoreGpuBlacklist: false,
+  ignoreGpuBlocklist: false,
   enableEs3Apis: false,
   internalUrls: '.*?',
   blockExternalUrls: false,

@@ -19,7 +19,7 @@ describe('initArgs + parseArgs', () => {
     const mockLog = jest.spyOn(console, 'log').mockImplementation();
     initArgs(['https://www.google.com', '--help']);
     expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockLog).toBeCalled();
+    expect(mockLog).toHaveBeenCalled();
     mockLog.mockRestore();
   });
 
@@ -28,7 +28,7 @@ describe('initArgs + parseArgs', () => {
     const mockLog = jest.spyOn(console, 'log').mockImplementation();
     initArgs(['https://www.google.com', '--version']);
     expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockLog).toBeCalled();
+    expect(mockLog).toHaveBeenCalled();
     mockLog.mockRestore();
   });
 
@@ -117,7 +117,6 @@ describe('initArgs + parseArgs', () => {
       value: '{"test": 789}',
       isJsonString: true,
     },
-    { arg: 'flash-path', shortArg: '', value: 'pathToFlash' },
     { arg: 'global-shortcuts', shortArg: '', value: 'shortcuts.json' },
     { arg: 'icon', shortArg: 'i', value: 'icon.png' },
     { arg: 'internal-urls', shortArg: '', value: '.*' },
@@ -179,7 +178,7 @@ describe('initArgs + parseArgs', () => {
     const mockError = jest.spyOn(console, 'error').mockImplementation();
     initArgs(['https://google.com', `--${arg}`, badValue]);
     expect(mockExit).toHaveBeenCalledTimes(1);
-    expect(mockError).toBeCalled();
+    expect(mockError).toHaveBeenCalled();
     mockExit.mockClear();
     mockError.mockClear();
 
@@ -191,7 +190,7 @@ describe('initArgs + parseArgs', () => {
 
       initArgs(['https://google.com', `-${shortArg}`, badValue]);
       expect(mockExit).toHaveBeenCalledTimes(1);
-      expect(mockError).toBeCalled();
+      expect(mockError).toHaveBeenCalled();
     }
     mockError.mockRestore();
   });
@@ -210,12 +209,11 @@ describe('initArgs + parseArgs', () => {
     { arg: 'disable-old-build-warning-yesiknowitisinsecure', shortArg: '' },
     { arg: 'enable-es3-apis', shortArg: '' },
     { arg: 'fast-quit', shortArg: 'f' },
-    { arg: 'flash', shortArg: '' },
     { arg: 'full-screen', shortArg: '' },
     { arg: 'hide-window-frame', shortArg: '' },
     { arg: 'honest', shortArg: '' },
     { arg: 'ignore-certificate', shortArg: '' },
-    { arg: 'ignore-gpu-blacklist', shortArg: '' },
+    { arg: 'ignore-gpu-blocklist', shortArg: '' },
     { arg: 'insecure', shortArg: '' },
     { arg: 'maximize', shortArg: '' },
     { arg: 'portable', shortArg: '' },

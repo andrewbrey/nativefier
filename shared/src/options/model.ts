@@ -1,6 +1,11 @@
 import { CreateOptions } from '@electron/asar';
 import { randomUUID } from 'crypto';
-import * as electronPackager from 'electron-packager';
+import type {
+  OfficialPlatform,
+  Options as PackagerOptions,
+  SupportedArch,
+  Win32MetadataOptions,
+} from '@electron/packager';
 
 export type TitleBarValue =
   | 'default'
@@ -9,10 +14,10 @@ export type TitleBarValue =
   | 'customButtonsOnHover';
 export type TrayValue = 'true' | 'false' | 'start-in-tray';
 
-export interface ElectronPackagerOptions extends electronPackager.Options {
-  arch: string;
+export interface ElectronPackagerOptions extends PackagerOptions {
+  arch: SupportedArch;
   portable: boolean;
-  platform?: string;
+  platform?: OfficialPlatform | 'all';
   targetUrl: string;
   upgrade: boolean;
   upgradeFrom?: string;
@@ -42,12 +47,11 @@ export interface AppOptions {
     enableEs3Apis: boolean;
     fastQuit: boolean;
     fileDownloadOptions?: Record<string, unknown>;
-    flashPluginDir?: string;
     fullScreen: boolean;
     globalShortcuts?: GlobalShortcut[];
     hideWindowFrame: boolean;
     ignoreCertificate: boolean;
-    ignoreGpuBlacklist: boolean;
+    ignoreGpuBlocklist: boolean;
     inject?: string[];
     insecure: boolean;
     internalUrls?: string;
@@ -145,6 +149,7 @@ export type RawOptions = {
   buildVersion?: string;
   clearCache?: boolean;
   conceal?: boolean;
+  contextIsolation?: boolean;
   counter?: boolean;
   crashReporter?: string;
   darwinDarkModeSupport?: boolean;
@@ -159,15 +164,15 @@ export type RawOptions = {
   enableEs3Apis?: boolean;
   fastQuit?: boolean;
   fileDownloadOptions?: Record<string, unknown>;
-  flashPath?: string;
-  flashPluginDir?: string;
   fullScreen?: boolean;
   globalShortcuts?: string | GlobalShortcut[];
   height?: number;
   hideWindowFrame?: boolean;
   icon?: string;
   ignoreCertificate?: boolean;
+  /** @deprecated Use ignoreGpuBlocklist instead */
   ignoreGpuBlacklist?: boolean;
+  ignoreGpuBlocklist?: boolean;
   inject?: string[];
   insecure?: boolean;
   internalUrls?: string;
@@ -200,7 +205,7 @@ export type RawOptions = {
   versionString?: string;
   widevine?: boolean;
   width?: number;
-  win32metadata?: electronPackager.Win32MetadataOptions;
+  win32metadata?: Win32MetadataOptions;
   x?: number;
   y?: number;
   zoom?: number;
@@ -231,7 +236,7 @@ export function outputOptionsToWindowOptions(
     autoHideMenuBar: !options.showMenuBar,
     insecure: options.insecure ?? false,
     tabbingIdentifier: generateTabbingIdentifierIfMissing
-      ? options.tabbingIdentifier ?? randomUUID()
+      ? (options.tabbingIdentifier ?? randomUUID())
       : options.tabbingIdentifier,
     zoom: options.zoom ?? 1.0,
   };

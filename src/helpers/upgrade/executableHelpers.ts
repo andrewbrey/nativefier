@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 
+import type { SupportedArch } from '@electron/packager';
 import * as log from 'loglevel';
 
 import { NativefierOptions } from '../../../shared/src/options/model';
@@ -197,7 +198,7 @@ export function getOptionsFromExecutable(
       );
     }
 
-    newOptions.arch = executableInfo.arch;
+    newOptions.arch = executableInfo.arch as SupportedArch;
     log.debug(`Extracted arch from executable: ${newOptions.arch as string}`);
   }
   if (newOptions.platform === undefined || newOptions.arch == undefined) {

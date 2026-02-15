@@ -1,7 +1,6 @@
 import * as path from 'path';
 
-import * as electronGet from '@electron/get';
-import electronPackager from 'electron-packager';
+import { packager as electronPackager } from '@electron/packager';
 import * as fs from 'fs-extra';
 import * as log from 'loglevel';
 
@@ -35,7 +34,12 @@ async function copyIconsIfNecessary(
   appPath: string,
 ): Promise<void> {
   log.debug('Copying icons if necessary');
-  if (!options.packager.icon) {
+  // @electron/packager v18 types icon as string | string[]; nativefier always uses a single string
+  const iconStr = Array.isArray(options.packager.icon)
+    ? options.packager.icon[0]
+    : options.packager.icon;
+
+  if (!iconStr) {
     log.debug('No icon specified in options; aborting');
     return;
   }
@@ -50,7 +54,7 @@ async function copyIconsIfNecessary(
       const trayIconFileName = `tray-icon.png`;
       const destIconPath = path.join(appPath, 'icon.png');
       await fs.copy(
-        `${path.dirname(options.packager.icon)}/${trayIconFileName}`,
+        `${path.dirname(iconStr)}/${trayIconFileName}`,
         destIconPath,
       );
     } else {
@@ -60,11 +64,11 @@ async function copyIconsIfNecessary(
   }
 
   // windows & linux: put the icon file into the app
-  const destFileName = `icon${path.extname(options.packager.icon)}`;
+  const destFileName = `icon${path.extname(iconStr)}`;
   const destIconPath = path.join(appPath, destFileName);
 
-  log.debug(`Copying icon ${options.packager.icon} to`, destIconPath);
-  await fs.copy(options.packager.icon, destIconPath);
+  log.debug(`Copying icon ${iconStr} to`, destIconPath);
+  await fs.copy(iconStr, destIconPath);
 }
 
 /**
@@ -136,7 +140,6 @@ function getOSRunHelp(platform?: string): string {
   return '';
 }
 
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
 export async function buildNativefierApp(
   rawOptions: RawOptions,
 ): Promise<string> {
@@ -207,7 +210,8 @@ export async function buildNativefierApp(
     "\nPackaging... This will take a few seconds, maybe minutes if the requested Electron isn't cached yet...",
   );
   trimUnprocessableOptions(options);
-  electronGet.initializeProxy(); // https://github.com/electron/get#proxies
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call
+  require('@electron/get').initializeProxy(); // https://github.com/electron/get#proxies
   const appPathArray = await electronPackager(options.packager);
 
   log.info('\nFinalizing build...');

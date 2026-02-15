@@ -1,3 +1,4 @@
+import type { OfficialPlatform, SupportedArch } from '@electron/packager';
 import { AppOptions } from '../../../shared/src/options/model';
 import { processOptions } from './fields';
 describe('fields', () => {
@@ -26,13 +27,12 @@ describe('fields', () => {
         enableEs3Apis: false,
         fastQuit: true,
         fileDownloadOptions: undefined,
-        flashPluginDir: undefined,
         fullScreen: false,
         globalShortcuts: undefined,
         height: undefined,
         hideWindowFrame: false,
         ignoreCertificate: false,
-        ignoreGpuBlacklist: false,
+        ignoreGpuBlocklist: false,
         inject: [],
         insecure: false,
         internalUrls: undefined,
@@ -60,9 +60,9 @@ describe('fields', () => {
         zoom: 1,
       },
       packager: {
-        arch: process.arch,
+        arch: process.arch as SupportedArch,
         dir: '',
-        platform: process.platform,
+        platform: process.platform as OfficialPlatform,
         portable: false,
         targetUrl: '',
         upgrade: false,

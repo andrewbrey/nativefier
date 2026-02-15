@@ -50,14 +50,13 @@ function pickElectronAppArgs(options: AppOptions): OutputOptions {
     executableName: options.packager.executableName,
     fastQuit: options.nativefier.fastQuit,
     fileDownloadOptions: options.nativefier.fileDownloadOptions,
-    flashPluginDir: options.nativefier.flashPluginDir,
     fullScreen: options.nativefier.fullScreen,
     globalShortcuts: options.nativefier.globalShortcuts,
     height: options.nativefier.height,
     helperBundleId: options.packager.helperBundleId,
     hideWindowFrame: options.nativefier.hideWindowFrame,
     ignoreCertificate: options.nativefier.ignoreCertificate,
-    ignoreGpuBlacklist: options.nativefier.ignoreGpuBlacklist,
+    ignoreGpuBlocklist: options.nativefier.ignoreGpuBlocklist,
     insecure: options.nativefier.insecure,
     internalUrls: options.nativefier.internalUrls,
     isUpgrade: options.packager.upgrade,
@@ -186,9 +185,11 @@ export async function prepareElectronApp(
   try {
     await fs.copy(src, dest);
   } catch (err: unknown) {
-    throw `Error copying electron app from ${src} to temp dir ${dest}. Error: ${
-      (err as Error).message
-    }`;
+    throw new Error(
+      `Error copying electron app from ${src} to temp dir ${dest}. Error: ${
+        (err as Error).message
+      }`,
+    );
   }
 
   const appJsonPath = path.join(dest, '/nativefier.json');

@@ -1,4 +1,3 @@
-import { once } from 'events';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -6,7 +5,6 @@ import { Shell } from 'electron';
 import {
   _electron,
   ConsoleMessage,
-  Dialog,
   ElectronApplication,
   Page,
 } from 'playwright';
@@ -61,7 +59,6 @@ describe('Application launch', () => {
       Promise.all(consoleMessage.args().map((x) => x.jsonValue()))
         .then((args) => {
           if (consoleMessage.type() in consoleMethods) {
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
             consoleMethods[consoleMessage.type()]('window.console', args);
           } else {
             log.log('window.console', args);
@@ -183,14 +180,9 @@ describe('Application launch', () => {
       true,
       true,
     )) as Page;
-    const [dialogPromise] = (await once(
-      mainWindow,
-      'dialog',
-    )) as unknown as Promise<Dialog>[];
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    const dialog: Dialog = await dialogPromise;
-    await dialog.dismiss();
-    expect(dialog.message()).toBe(alertMsg);
+    const dlg = await mainWindow.waitForEvent('dialog');
+    await dlg.dismiss();
+    expect(dlg.message()).toBe(alertMsg);
   });
 
   test('can open internal links', async () => {

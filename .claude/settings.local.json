@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:www.electronjs.org)",
+      "Bash(npm run clean:full:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm run lint:*)",
+      "Bash(npm run lint:fix:*)",
+      "Bash(npm test:*)",
+      "Bash(npx jest:*)",
+      "WebFetch(domain:electron.github.io)",
+      "Bash(npm view:*)",
+      "Bash(npm pack:*)",
+      "Bash(npm ls:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx esbuild:*)",
+      "Bash(npm run clean:*)",
+      "Bash(npm info:*)"
+    ]
+  }
+}

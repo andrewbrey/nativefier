@@ -10,13 +10,13 @@ import * as log from 'loglevel';
 const packageJson: {
   name: string;
   version: string;
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
 } = require('../../package.json');
 import {
   DEFAULT_ELECTRON_VERSION,
   PLACEHOLDER_APP_DIR,
   ELECTRON_MAJOR_VERSION,
 } from '../constants';
+import type { OfficialPlatform, SupportedArch } from '@electron/packager';
 import { inferPlatform, inferArch } from '../infer/inferOs';
 import { asyncConfig } from './asyncConfig';
 import {
@@ -32,13 +32,13 @@ const SEMVER_VERSION_NUMBER_REGEX = /\d+\.\d+\.\d+[-_\w\d.]*/;
 /**
  * Process and validate raw user arguments
  */
-// eslint-disable-next-line @typescript-eslint/explicit-module-boundary-types
+
 export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   const options: AppOptions = {
     packager: {
       appCopyright: rawOptions.appCopyright,
       appVersion: rawOptions.appVersion,
-      arch: rawOptions.arch ?? inferArch(),
+      arch: (rawOptions.arch ?? inferArch()) as SupportedArch,
       asar: rawOptions.asar ?? rawOptions.conceal ?? false,
       buildVersion: rawOptions.buildVersion,
       darwinDarkModeSupport: rawOptions.darwinDarkModeSupport ?? false,
@@ -49,7 +49,7 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       out: rawOptions.out ?? process.cwd(),
       overwrite: rawOptions.overwrite,
       quiet: rawOptions.quiet ?? false,
-      platform: rawOptions.platform,
+      platform: rawOptions.platform as OfficialPlatform | undefined,
       portable: rawOptions.portable ?? false,
       targetUrl:
         rawOptions.targetUrl === undefined
@@ -75,7 +75,17 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       blockExternalUrls: rawOptions.blockExternalUrls ?? false,
       bookmarksMenu: rawOptions.bookmarksMenu,
       bounce: rawOptions.bounce ?? false,
-      browserwindowOptions: rawOptions.browserwindowOptions,
+      browserwindowOptions:
+        rawOptions.contextIsolation === false
+          ? {
+              ...rawOptions.browserwindowOptions,
+              webPreferences: {
+                ...(rawOptions.browserwindowOptions?.webPreferences ?? {}),
+                contextIsolation: false,
+                sandbox: false,
+              },
+            }
+          : rawOptions.browserwindowOptions,
       clearCache: rawOptions.clearCache ?? false,
       counter: rawOptions.counter ?? false,
       crashReporter: rawOptions.crashReporter,
@@ -88,12 +98,12 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
       enableEs3Apis: rawOptions.enableEs3Apis ?? false,
       fastQuit: rawOptions.fastQuit ?? false,
       fileDownloadOptions: rawOptions.fileDownloadOptions,
-      flashPluginDir: rawOptions.flashPath,
       fullScreen: rawOptions.fullScreen ?? false,
       globalShortcuts: undefined,
       hideWindowFrame: rawOptions.hideWindowFrame ?? false,
       ignoreCertificate: rawOptions.ignoreCertificate ?? false,
-      ignoreGpuBlacklist: rawOptions.ignoreGpuBlacklist ?? false,
+      ignoreGpuBlocklist:
+        rawOptions.ignoreGpuBlocklist ?? rawOptions.ignoreGpuBlacklist ?? false,
       inject: rawOptions.inject ?? [],
       insecure: rawOptions.insecure ?? false,
       internalUrls: rawOptions.internalUrls,
@@ -128,10 +138,10 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   if (options.nativefier.verbose) {
     log.setLevel('trace');
     try {
-      debug.enable('electron-packager');
+      debug.enable('@electron/packager');
     } catch (err: unknown) {
       log.error(
-        'Failed to enable electron-packager debug output. This should not happen,',
+        'Failed to enable @electron/packager debug output. This should not happen,',
         'and suggests their internals changed. Please report an issue.',
         err,
       );
@@ -151,7 +161,9 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   if (options.packager.electronVersion) {
     const requestedVersion: string = options.packager.electronVersion;
     if (!SEMVER_VERSION_NUMBER_REGEX.exec(requestedVersion)) {
-      throw `Invalid Electron version number "${requestedVersion}". Aborting.`;
+      throw new Error(
+        `Invalid Electron version number "${requestedVersion}". Aborting.`,
+      );
     }
     const requestedMajorVersion = parseInt(requestedVersion.split('.')[0], 10);
     if (requestedMajorVersion < ELECTRON_MAJOR_VERSION) {
@@ -195,10 +207,6 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
           : DEFAULT_ELECTRON_VERSION
       }`,
     );
-  }
-
-  if (options.nativefier.flashPluginDir) {
-    options.nativefier.insecure = true;
   }
 
   if (options.nativefier.userAgentHonest && options.nativefier.userAgent) {
@@ -257,9 +265,11 @@ export async function getOptions(rawOptions: RawOptions): Promise<AppOptions> {
   return options;
 }
 
-export function normalizePlatform(platform: string | undefined): string {
+export function normalizePlatform(
+  platform: string | undefined,
+): OfficialPlatform {
   if (!platform) {
-    return inferPlatform();
+    return inferPlatform() as OfficialPlatform;
   }
   if (platform.toLowerCase() === 'windows') {
     return 'win32';
@@ -269,5 +279,5 @@ export function normalizePlatform(platform: string | undefined): string {
     return 'darwin';
   }
 
-  return platform.toLowerCase();
+  return platform.toLowerCase() as OfficialPlatform;
 }

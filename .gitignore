@@ -65,3 +65,6 @@ nativefier*.tgz
 
 tsconfig.tsbuildinfo
 scripts
+
+# Generated CJS bundles for Jest ESM compatibility (regenerate with jest/generate-bundles.sh)
+jest/*-bundle.cjs

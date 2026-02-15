@@ -28,13 +28,18 @@ function iconIsIcns(iconPath: string): boolean {
  * and return adjusted options
  */
 export function convertIconIfNecessary(options: AppOptions): void {
-  if (!options.packager.icon) {
+  // @electron/packager v18 types icon as string | string[]; nativefier always uses a single string
+  const iconStr = Array.isArray(options.packager.icon)
+    ? options.packager.icon[0]
+    : options.packager.icon;
+
+  if (!iconStr) {
     log.debug('Option "icon" not set, skipping icon conversion.');
     return;
   }
 
   if (options.packager.platform === 'win32') {
-    if (iconIsIco(options.packager.icon)) {
+    if (iconIsIco(iconStr)) {
       log.debug(
         'Building for Windows and icon is already a .ico, no conversion needed',
       );
@@ -42,7 +47,7 @@ export function convertIconIfNecessary(options: AppOptions): void {
     }
 
     try {
-      const iconPath = convertToIco(options.packager.icon);
+      const iconPath = convertToIco(iconStr);
       options.packager.icon = iconPath;
       return;
     } catch (err: unknown) {
@@ -52,7 +57,7 @@ export function convertIconIfNecessary(options: AppOptions): void {
   }
 
   if (options.packager.platform === 'linux') {
-    if (iconIsPng(options.packager.icon)) {
+    if (iconIsPng(iconStr)) {
       log.debug(
         'Building for Linux and icon is already a .png, no conversion needed',
       );
@@ -60,7 +65,7 @@ export function convertIconIfNecessary(options: AppOptions): void {
     }
 
     try {
-      const iconPath = convertToPng(options.packager.icon);
+      const iconPath = convertToPng(iconStr);
       options.packager.icon = iconPath;
       return;
     } catch (err: unknown) {
@@ -69,7 +74,7 @@ export function convertIconIfNecessary(options: AppOptions): void {
     }
   }
 
-  if (iconIsIcns(options.packager.icon)) {
+  if (iconIsIcns(iconStr)) {
     log.debug(
       'Building for macOS and icon is already a .icns, no conversion needed',
     );
@@ -83,12 +88,18 @@ export function convertIconIfNecessary(options: AppOptions): void {
   }
 
   try {
-    if (!iconIsIcns(options.packager.icon)) {
-      const iconPath = convertToIcns(options.packager.icon);
+    if (!iconIsIcns(iconStr)) {
+      const iconPath = convertToIcns(iconStr);
       options.packager.icon = iconPath;
     }
     if (options.nativefier.tray !== 'false') {
-      convertToTrayIcon(options.packager.icon);
+      // Re-read icon since it may have been updated
+      const currentIcon = (
+        Array.isArray(options.packager.icon)
+          ? options.packager.icon[0]
+          : options.packager.icon
+      ) as string;
+      convertToTrayIcon(currentIcon);
     }
   } catch (err: unknown) {
     log.warn('Failed to convert icon to .icns, skipping.', err);
